@@ -52,26 +52,64 @@ O programa inicia em estado `DISARMED` (turbo desligado). Use a GUI ou a tecla d
 
 ## Gerar executável (.exe)
 
+### App-image (pasta portátil, não é um único exe)
+
 Pré-requisito: JDK 26 com `jpackage` disponível no `PATH`. Para `--type app-image`, o WiX não é necessário.
 
 ```powershell
 mvn clean package
+
+# staging limpo: evita copiar target inteiro para dentro do app-image
+Remove-Item -Recurse -Force .\dist\staging -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force .\dist\staging | Out-Null
+Copy-Item .\target\hotkey-1.0-SNAPSHOT.jar .\dist\staging\
+
+Remove-Item -Recurse -Force .\dist\HK-Turbo-Repeat -ErrorAction SilentlyContinue
 jpackage `
   --type app-image `
   --name HK-Turbo-Repeat `
   --app-version 1.0.0 `
-  --input target `
+  --input dist/staging `
   --main-jar hotkey-1.0-SNAPSHOT.jar `
   --main-class org.example.Main `
   --dest dist `
   --java-options "--enable-native-access=ALL-UNNAMED"
 ```
 
-O executável será gerado em `dist\HK-Turbo-Repeat\HK-Turbo-Repeat.exe`. A pasta `dist\HK-Turbo-Repeat` inclui o runtime embutido.
+O executável será gerado em `dist\HK-Turbo-Repeat\HK-Turbo-Repeat.exe`. A pasta `dist\HK-Turbo-Repeat` inclui o runtime embutido; **não distribua só o `.exe`**, distribua a pasta inteira (ou um `.zip` dela).
+
+### Instalador Windows (um único arquivo .exe)
+
+Pré-requisito: JDK 26 com `jpackage` no `PATH` e [WiX Toolset](https://wixtoolset.org/) instalado (gratuito).
+
+```powershell
+mvn clean package
+
+# staging limpo
+Remove-Item -Recurse -Force .\dist\staging -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force .\dist\staging | Out-Null
+Copy-Item .\target\hotkey-1.0-SNAPSHOT.jar .\dist\staging\
+
+Remove-Item -Recurse -Force .\dist-installer -ErrorAction SilentlyContinue
+jpackage `
+  --type exe `
+  --name HK-Turbo-Repeat `
+  --app-version 1.0.0 `
+  --input dist/staging `
+  --main-jar hotkey-1.0-SNAPSHOT.jar `
+  --main-class org.example.Main `
+  --dest dist-installer `
+  --java-options "--enable-native-access=ALL-UNNAMED" `
+  --win-menu `
+  --win-shortcut `
+  --win-per-user-install
+```
+
+O instalador será gerado em `dist-installer\` (ex.: `HK-Turbo-Repeat-1.0.0.exe`). Antes de distribuir, desinstale versões antigas e teste a instalação limpa. O config do usuário fica em `Documents\HK-Turbo-Repeat\hk.properties` e não é embutido no instalador.
 
 ## Configuração
 
-As configurações ficam em `config/hk.properties`, na raiz do projeto (diretório de execução). A GUI pode aplicar alterações em tempo real e salvar nesse arquivo. O formato é reescrito pelo Java `Properties` (comentários/ordem podem não ser preservados).
+Por padrão, as configurações são salvas em `Documents\HK-Turbo-Repeat\hk.properties` (pasta criada automaticamente). Se existir um `config\hk.properties` no diretório de execução, ele é usado para compatibilidade. A GUI pode aplicar alterações em tempo real e salvar nesse arquivo. O formato é reescrito pelo Java `Properties` (comentários/ordem podem não ser preservados).
 
 | Propriedade | Padrão | Descrição | GUI |
 | --- | --- | --- | --- |

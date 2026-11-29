@@ -19,9 +19,9 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Carrega, valida e salva config/hk.properties. */
+/** Carrega, valida e salva configurações. */
 public final class ConfigLoader {
-    public static final Path DEFAULT_PATH = Path.of("config", "hk.properties");
+    public static final Path DEFAULT_PATH = resolveDefaultPath();
     public static final String DEFAULT_TOGGLE = "F8";
     public static final String DEFAULT_EXCLUDED = "F8,CTRL,SHIFT,ALT,WIN,TAB,W,A,S,D,SPACE";
     public static final String DEFAULT_COMBO = "D";
@@ -45,11 +45,19 @@ public final class ConfigLoader {
 
     public static Config load(Path path) {
         Properties properties = new Properties();
-        boolean loaded = loadFile(path, properties) || loadClasspath(properties);
+        boolean loaded = loadFile(path, properties);
+        if (!loaded && path.equals(DEFAULT_PATH)) {
+            // Compatibilidade com instalação/local antigo.
+            loaded = loadFile(Path.of("config", "hk.properties"), properties);
+            if (loaded) {
+                Log.info("Configuração legada carregada de config/hk.properties.");
+            }
+        }
+        if (!loaded) {
+            loaded = loadClasspath(properties);
+        }
         if (!loaded) {
             Log.warn("Arquivo " + path + " não encontrado. Usando valores padrão.");
-        } else {
-            Log.info("Configuração carregada de " + path + ".");
         }
         return parse(properties, true);
     }
@@ -143,6 +151,33 @@ public final class ConfigLoader {
     public static String normalizeKeyName(String name) {
         OptionalInt vk = KeyCodes.vk(name);
         return vk.isPresent() ? KeyCodes.name(vk.getAsInt()) : null;
+    }
+
+    public static Path resolveDefaultPath() {
+        String override = System.getProperty("hk.config.path");
+        if (override != null && !override.isBlank()) {
+            return Path.of(override.trim()).toAbsolutePath().normalize();
+        }
+
+        Path local = Path.of("config", "hk.properties").toAbsolutePath().normalize();
+        if (Files.isRegularFile(local)) {
+            return local;
+        }
+
+        try {
+            Path docs = Path.of(System.getProperty("user.home"), "Documents");
+            if (!Files.isDirectory(docs)) {
+                Path oneDrive = Path.of(System.getProperty("user.home"), "OneDrive", "Documents");
+                if (Files.isDirectory(oneDrive)) {
+                    docs = oneDrive;
+                }
+            }
+            Path dir = docs.resolve("HK-Turbo-Repeat");
+            Files.createDirectories(dir);
+            return dir.resolve("hk.properties").toAbsolutePath().normalize();
+        } catch (Exception exception) {
+            return local;
+        }
     }
 
     private static int keyOrder(int vk) {

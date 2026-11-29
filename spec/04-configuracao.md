@@ -2,7 +2,7 @@
 
 ## Arquivo
 
-Local padrão: `config/hk.properties` na raiz do projeto (diretório de execução). A GUI pode aplicar e salvar configurações; o arquivo é reescrito com `Properties.store` (comentários/ordem podem ser perdidos). Se o arquivo não existir, a aplicação usa os valores abaixo e continua funcionando.
+Local padrão: `Documents\HK-Turbo-Repeat\hk.properties` (criado automaticamente). Para compatibilidade, se existir `config\hk.properties` no diretório de execução, ele tem prioridade. A GUI pode aplicar e salvar configurações; o arquivo é reescrito com `Properties.store` (comentários/ordem podem ser perdidos). Se o arquivo não existir, a aplicação usa os valores abaixo e continua funcionando.
 
 ```properties
 # Hotkey que liga/desliga o modo turbo

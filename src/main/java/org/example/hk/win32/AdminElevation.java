@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Verifica e solicita elevação UAC no Windows. */
 public final class AdminElevation {
@@ -94,7 +95,7 @@ public final class AdminElevation {
             if (error == ERROR_CANCELLED) {
                 Log.warn("Elevação UAC negada pelo usuário.");
             } else {
-                Log.warn("Falha ao solicitar elevação UAC. Código: " + error);
+                Log.warn("Falha ao solicitar elevação UAC. Código: " + error + " | file=" + command.file() + " | params=" + parameters);
             }
             return false;
         }
@@ -110,9 +111,14 @@ public final class AdminElevation {
     }
 
     private static Command currentCommand(List<String> appArgs) {
-        String command = System.getProperty("sun.java.command", "").trim();
-        if (!command.isEmpty()) {
-            String first = command.split("\\s+", 2)[0];
+        String command = ProcessHandle.current().info().command().orElse("").trim();
+        if (command.toLowerCase().endsWith(".exe") && !isJavaExecutable(command)) {
+            return new Command(Path.of(command).toAbsolutePath().normalize().toString(), new ArrayList<>(appArgs));
+        }
+
+        String sunCommand = System.getProperty("sun.java.command", "").trim();
+        if (!sunCommand.isEmpty()) {
+            String first = sunCommand.split("\\s+", 2)[0];
             Path jar = Path.of(first);
             if (first.toLowerCase().endsWith(".jar") && Files.isRegularFile(jar)) {
                 List<String> args = new ArrayList<>();
@@ -125,7 +131,7 @@ public final class AdminElevation {
         }
 
         String classPath = System.getProperty("java.class.path", "");
-        String mainClass = mainClassName(command);
+        String mainClass = mainClassName(sunCommand);
         List<String> args = new ArrayList<>();
         args.add("--enable-native-access=ALL-UNNAMED");
         if (!classPath.isBlank()) {
@@ -135,6 +141,11 @@ public final class AdminElevation {
         args.add(mainClass);
         args.addAll(appArgs);
         return new Command(javaCommand(), args);
+    }
+
+    private static boolean isJavaExecutable(String command) {
+        String name = Path.of(command).getFileName().toString().toLowerCase(Locale.ROOT);
+        return name.equals("java.exe") || name.equals("javaw.exe");
     }
 
     private static String mainClassName(String command) {
