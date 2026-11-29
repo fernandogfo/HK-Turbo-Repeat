@@ -50,6 +50,25 @@ java --enable-native-access=ALL-UNNAMED -jar target\hotkey-1.0-SNAPSHOT.jar --he
 
 O programa inicia em estado `DISARMED` (turbo desligado). Use a GUI ou a tecla de toggle configurada para ligar/desligar. No modo GUI, fechar a janela encerra o app; no headless, use `Ctrl+C`.
 
+## Gerar executável (.exe)
+
+Pré-requisito: JDK 26 com `jpackage` disponível no `PATH`. Para `--type app-image`, o WiX não é necessário.
+
+```powershell
+mvn clean package
+jpackage `
+  --type app-image `
+  --name HK-Turbo-Repeat `
+  --app-version 1.0.0 `
+  --input target `
+  --main-jar hotkey-1.0-SNAPSHOT.jar `
+  --main-class org.example.Main `
+  --dest dist `
+  --java-options "--enable-native-access=ALL-UNNAMED"
+```
+
+O executável será gerado em `dist\HK-Turbo-Repeat\HK-Turbo-Repeat.exe`. A pasta `dist\HK-Turbo-Repeat` inclui o runtime embutido.
+
 ## Configuração
 
 As configurações ficam em `config/hk.properties`, na raiz do projeto (diretório de execução). A GUI pode aplicar alterações em tempo real e salvar nesse arquivo. O formato é reescrito pelo Java `Properties` (comentários/ordem podem não ser preservados).
