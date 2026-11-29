@@ -151,7 +151,10 @@ public final class MainFrame extends JFrame implements HotkeyEngine.Listener {
         c.gridx = 2; c.gridy = 1; panel.add(soundCheck, c);
         c.gridx = 2; c.gridy = 2; panel.add(logCheck, c);
 
-        toggleKeyField.getDocument().addDocumentListener(SimpleDocumentListener.of(this::markDirty));
+        toggleKeyField.getDocument().addDocumentListener(SimpleDocumentListener.of(() -> {
+            syncToggleIntoExcluded();
+            markDirty();
+        }));
         intervalSpinner.addChangeListener(e -> markDirty());
         holdSpinner.addChangeListener(e -> markDirty());
         maxSpinner.addChangeListener(e -> markDirty());
@@ -189,10 +192,18 @@ public final class MainFrame extends JFrame implements HotkeyEngine.Listener {
             String key = KeyCaptureDialog.capture(this);
             if (key != null) {
                 toggleKeyField.setText(key);
+                syncToggleIntoExcluded();
                 markDirty();
             }
         } finally {
             engine.setCaptureMode(false);
+        }
+    }
+
+    private void syncToggleIntoExcluded() {
+        String toggleName = ConfigLoader.normalizeKeyName(toggleKeyField.getText());
+        if (toggleName != null) {
+            excludedPanel.addKeyIfMissing(toggleName);
         }
     }
 
@@ -208,6 +219,7 @@ public final class MainFrame extends JFrame implements HotkeyEngine.Listener {
             toggleKeyField.setText(KeyCodes.name(config.toggleVk()));
             repeatPanel.setKeys(config.repeatVks());
             excludedPanel.setKeys(config.excludedVks());
+            excludedPanel.addKeyIfMissing(KeyCodes.name(config.toggleVk()));
             comboPanel.setKeys(config.modifierComboVks());
             intervalSpinner.setValue(config.intervalMs());
             holdSpinner.setValue(config.holdMs());

@@ -76,6 +76,13 @@ final class KeyListPanel extends JPanel {
         }
     }
 
+    void addKeyIfMissing(String key) {
+        String normalized = ConfigLoader.normalizeKeyName(key);
+        if (normalized != null && !contains(normalized)) {
+            model.addElement(normalized);
+        }
+    }
+
     private void addKey(String key) {
         if (!contains(key)) {
             model.addElement(key);
