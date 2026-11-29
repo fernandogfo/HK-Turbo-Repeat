@@ -8,23 +8,24 @@ Exemplo: ao segurar `R`, o programa envia `R down` + `R up` repetidamente a cada
 
 ## Objetivo
 
-Oferecer repetição automática de teclas em jogos com o menor atraso possível e com sinal de input indistinguível de um teclado comum para a maioria dos aplicativos, sem exigir driver ou dispositivo adicional na v1.
+Oferecer repetição automática de teclas em jogos com o menor atraso possível e com sinal de input indistinguível de um teclado comum para a maioria dos aplicativos, sem exigir driver ou dispositivo adicional.
 
-## Escopo da v1
+## Escopo
 
 - Hook global de teclado no Windows (`WH_KEYBOARD_LL`).
-- Hotkey `F8` para ligar e desligar o modo turbo.
+- Execução com privilégios de administrador obrigatória; sem elevação, solicita UAC e não opera.
+- Interface gráfica Swing por padrão para configurar e controlar o turbo; modo headless por `--headless`/`--console`.
+- Hotkey configurável para ligar e desligar o modo turbo (padrão `F8`), além de controle pela GUI.
+- Configuração em tempo real pela GUI: toggle, teclas permitidas/repetidas, blacklist, combos com modificador, intervalo, hold, máximo de teclas repetidas, som e log.
 - Lista configurável de teclas excluídas, com padrão `F8,CTRL,SHIFT,ALT,WIN,TAB,W,A,S,D,SPACE`.
-- Repetidor por tecla com intervalo de 5 ms, duração de pressão de 2 ms e jitter de ±1 ms.
+- Repetidor por tecla com intervalo padrão de 5 ms, duração de pressão de 2 ms e jitter padrão de ±1 ms.
 - Injeção via `SendInput` usando scan codes, com filtro de eventos injetados.
 - Configuração em arquivo `.properties`.
-- Execução em console, sem interface gráfica.
 - Encerramento limpo: remover hook, restaurar resolução de timer e liberar teclas pendentes.
 
 ## Fora de escopo
 
 - Sequências de teclas, macros com múltiplos passos ou delays entre teclas diferentes.
-- Interface gráfica, ícone na bandeja ou configuração em tempo real por UI.
 - Driver kernel-mode, filtro ou dispositivo HID.
 - Linux e macOS.
 - Tentativa de burlar anti-cheat.

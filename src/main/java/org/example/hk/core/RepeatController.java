@@ -14,22 +14,28 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Controla um repetidor por tecla, com geração para cancelamento seguro. */
 public final class RepeatController {
-    private final Config config;
+    private final AtomicReference<Config> config;
     private final InputSink sink;
-    private final ScheduledExecutorService scheduler;
     private final Map<Integer, RepeatTask> active = new ConcurrentHashMap<>();
     private final AtomicLong generation = new AtomicLong();
     private final AtomicLong cycles = new AtomicLong();
     private final Random random = new Random();
+    private final Object schedulerLock = new Object();
+    private volatile ScheduledExecutorService scheduler;
 
     public RepeatController(Config config, InputSink sink) {
-        this.config = config;
+        this.config = new AtomicReference<>(config);
         this.sink = sink;
-        this.scheduler = Executors.newScheduledThreadPool(
-                Math.max(1, config.maxConcurrentKeys()),
+        this.scheduler = createScheduler(config.maxConcurrentKeys());
+    }
+
+    private ScheduledExecutorService createScheduler(int maxConcurrentKeys) {
+        return Executors.newScheduledThreadPool(
+                Math.max(1, maxConcurrentKeys),
                 runnable -> {
                     Thread thread = new Thread(runnable, "hk-repeat");
                     thread.setDaemon(true);
@@ -56,6 +62,22 @@ public final class RepeatController {
         }
     }
 
+    public void updateConfig(Config newConfig) {
+        Config old = config.getAndSet(newConfig);
+        if (old != null && old.maxConcurrentKeys() == newConfig.maxConcurrentKeys()) {
+            return;
+        }
+        synchronized (schedulerLock) {
+            stopAll();
+            ScheduledExecutorService oldScheduler = scheduler;
+            scheduler = createScheduler(newConfig.maxConcurrentKeys());
+            if (oldScheduler != null) {
+                oldScheduler.shutdownNow();
+            }
+        }
+        Log.always("Controller de repetição reiniciado. max.concurrent.keys=" + newConfig.maxConcurrentKeys());
+    }
+
     public void stop(int vk) {
         RepeatTask task = active.remove(vk);
         if (task == null) {
@@ -73,17 +95,25 @@ public final class RepeatController {
 
     public void shutdown() {
         stopAll();
-        scheduler.shutdownNow();
+        ScheduledExecutorService current;
+        synchronized (schedulerLock) {
+            current = scheduler;
+            scheduler = null;
+        }
+        if (current != null) {
+            current.shutdownNow();
+        }
         sink.close();
     }
 
     private int nextDelayMs() {
-        int jitter = config.jitterMs();
+        Config current = config.get();
+        int jitter = current.jitterMs();
         if (jitter == 0) {
-            return config.intervalMs();
+            return current.intervalMs();
         }
         int variation = random.nextInt(jitter * 2 + 1) - jitter;
-        return Math.max(1, config.intervalMs() + variation);
+        return Math.max(1, current.intervalMs() + variation);
     }
 
     private final class RepeatTask implements Runnable {
@@ -105,7 +135,22 @@ public final class RepeatController {
             if (cancelled) {
                 return;
             }
-            future = scheduler.schedule(this, Math.max(0, delayMs), TimeUnit.MILLISECONDS);
+            ScheduledExecutorService currentScheduler;
+            synchronized (schedulerLock) {
+                currentScheduler = scheduler;
+            }
+            if (currentScheduler == null) {
+                cancelled = true;
+                active.remove(vk, this);
+                return;
+            }
+            try {
+                future = currentScheduler.schedule(this, Math.max(0, delayMs), TimeUnit.MILLISECONDS);
+            } catch (RuntimeException exception) {
+                cancelled = true;
+                active.remove(vk, this);
+                Log.warn("Não foi possível agendar repetição de " + KeyCodes.name(vk) + ": " + exception.getMessage());
+            }
         }
 
         private void cancel() {
@@ -124,7 +169,7 @@ public final class RepeatController {
             try {
                 sink.sendDown(scanCode, extended);
                 try {
-                    Thread.sleep(Math.max(1, config.holdMs()));
+                    Thread.sleep(Math.max(1, config.get().holdMs()));
                 } finally {
                     // Mesmo se a tarefa for cancelada durante a espera, soltamos a tecla.
                     sink.sendUp(scanCode, extended);

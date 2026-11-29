@@ -7,7 +7,7 @@
 | `DISARMED` | Estado inicial. Somente a tecla de toggle é observada; nenhuma repetição ocorre. |
 | `ARMED` | Modo turbo ativo. Teclas permitidas geram repetições enquanto seguradas. |
 
-`F8` alterna entre os dois estados **apenas na transição de `key down`**; o `key up` não alterna novamente, e a repetição automática do Windows enquanto `F8` estiver segurada é ignorada. Cada alternância produz um feedback sonoro curto: tom agudo ao ativar e tom grave ao desativar, controlado por `sound.enabled`. A tecla de toggle entra automaticamente na blacklist, portanto nunca é repetida. Se uma tecla estiver sendo repetida no momento do toggle para `DISARMED`, todos os repetidores ativos são cancelados.
+A tecla de toggle configurada (`toggle.key`, padrão `F8`) alterna entre os dois estados **apenas na transição de `key down`**; o `key up` não alterna novamente, e a repetição automática do Windows enquanto estiver segurada é ignorada. A GUI também pode armar/desarmar o estado diretamente. Cada alternância produz feedback sonoro curto quando `sound.enabled=true`: tom agudo ao ativar e tom grave ao desativar. A tecla de toggle entra automaticamente na blacklist efetiva, portanto nunca é repetida. Se uma tecla estiver sendo repetida no momento do toggle para `DISARMED`, todos os repetidores ativos são cancelados.
 
 ## Estados por tecla
 
@@ -86,6 +86,15 @@ O timer padrão do Windows tem granularidade em torno de 15,6 ms. Para que inter
 - **Foco em outro aplicativo**: o hook é global; o comportamento não muda. Isso é intencional para funcionar em jogos em segundo plano ou em janela.
 - **Conflito de `F8` com o jogo**: a tecla é observada, não bloqueada. Se o jogo também usar `F8`, pode haver efeito colateral; a tecla de toggle é configurável.
 - **Eventos injetados por outros programas**: com `LLKHF_INJECTED` eles são descartados, evitando disparos indevidos.
+
+## Configuração em tempo real
+
+A GUI permite aplicar configuração no engine em execução. `ConfigLoader.save()` grava `config/hk.properties`; o formato `Properties` pode não preservar comentários/ordem.
+
+- `toggle.key`, listas de teclas, `interval.ms`, `hold.ms`, `sound.enabled`, `log.enabled`: aplicam em runtime.
+- `jitter.ms`: preservado no arquivo/config; não exposto na GUI. Padrão 1 ms.
+- `max.concurrent.keys`: aplicar em runtime reinicia o `RepeatController` com segurança; repetições ativas são interrompidas antes do reinício do scheduler.
+- Captura de tecla na GUI ativa modo de captura para evitar que o hook dispare toggle/repetição durante a seleção.
 
 ## Registro de eventos
 

@@ -4,6 +4,7 @@
 
 - JDK 26 e Maven instalados.
 - Windows com resolução de timer padrão (para validar `timeBeginPeriod`).
+- Executar como administrador (o app deve solicitar UAC automaticamente).
 - Um editor de texto simples para testes básicos e o jogo alvo para testes reais.
 - Configuração inicial: valores padrão de `04-configuracao.md`.
 - Log habilitado: `log.enabled=true`.
@@ -29,12 +30,17 @@
 | TC15 | Teclas estendidas | Repetir `UP` e `DELETE` | Movimento/ação corretos; sem tecla estranha |
 | TC16 | Combo com excluída | Segurar `CTRL + D`, depois soltar `CTRL` e pressionar `D` sozinho | `Ctrl+D` repete; `D` sozinho não repete |
 | TC17 | Lista de permissão | Preencher `repeat.keys=R` e segurar `E` | `E` não repete; `R` repete |
+| TC18 | Admin obrigatório | Iniciar sem elevação | App solicita UAC; se negar, encerra com mensagem; se aceitar, relança elevado |
+| TC19 | GUI aplica em tempo real | Alterar interval/hold/repeat/excluded pela GUI e aplicar | Engine passa a usar nova config sem reiniciar |
+| TC20 | max.concurrent.keys em runtime | Alterar de 4 para 2 com repetição ativa | Controller reinicia com segurança; repetições ativas interrompidas; novo limite vale |
+| TC21 | Jitter preservado | Salvar pela GUI com `jitter.ms=1` no arquivo | `jitter.ms` permanece no arquivo, mesmo sem campo na GUI |
+| TC22 | Captura de tecla | Usar captura na GUI | Tecla capturada preenche campo; não dispara toggle/repetição indesejada |
 
 ## Critérios de aceite
 
-- TC01 a TC12 e TC15 passam.
+- TC01 a TC12, TC15, TC18 a TC22 passam.
 - TC10 apresenta média dentro da tolerância de ±1 ms após `timeBeginPeriod(1)`.
-- TC13 confirma que a configuração é lida em tempo de execução.
+- TC13 confirma que a configuração é lida/aplicada.
 - TC14 é registrado como resultado observacional; se 5 ms não trouxer ganho, o valor padrão pode ser revisado sem alterar a arquitetura.
 - Nenhum teste produz tecla travada ou requer reinício do Windows.
 
@@ -42,6 +48,6 @@
 
 Sugestão de coluna de observações: data, jogo/app, taxa configurada, taxa medida, comportamento observado, decisão.
 
-## Testes não automatizados
+## Testes automatizados
 
-Todo o comportamento depende de input nativo e de um jogo real; a v1 não inclui testes unitários de integração com Win32. A lógica pura (blacklist, geração de intervalo com jitter, transições de estado) pode receber testes unitários simples se não exigir carregamento de JNA.
+JUnit cobre lógica pura: parse/save/validação de config, preservação de `jitter.ms`, normalização de teclas e regras básicas. Integração Win32/hook/input real continua manual.

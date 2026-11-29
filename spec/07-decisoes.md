@@ -25,3 +25,8 @@ Registro das escolhas feitas durante o planejamento, com as alternativas conside
 - Limite padrão de 4 teclas simultâneas via `max.concurrent.keys`; o agendador usa `ScheduledExecutorService`.
 - Ponto de entrada mantido em `org.example.Main`, que chama `HotkeyApplication.run()`; o core fica em `org.example.hk` e subpacotes.
 - `LLKHF_INJECTED = 0x10` e `LLKHF_EXTENDED = 0x01`, conforme a API Win32 (correção aplicada à spec).
+- GUI Swing por padrão; `--headless/--console` mantém modo console.
+- App exige administrador: `AdminElevation` verifica e relança com UAC antes de iniciar engine/UI.
+- `HotkeyEngine` expõe API para GUI/headless; config é aplicável em runtime. `max.concurrent.keys` reinicia controller com segurança.
+- `jitter.ms` padrão 1 ms permanece no config e é preservado ao salvar pela GUI, sem campo dedicado.
+- `ConfigLoader.save()` usa `Properties.store`; comentários/ordem podem não ser preservados.

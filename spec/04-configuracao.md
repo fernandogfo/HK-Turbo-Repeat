@@ -2,7 +2,7 @@
 
 ## Arquivo
 
-Local padrão: `config/hk.properties` na raiz do projeto (diretório de execução). Se o arquivo não existir, a aplicação usa os valores abaixo e continua funcionando.
+Local padrão: `config/hk.properties` na raiz do projeto (diretório de execução). A GUI pode aplicar e salvar configurações; o arquivo é reescrito com `Properties.store` (comentários/ordem podem ser perdidos). Se o arquivo não existir, a aplicação usa os valores abaixo e continua funcionando.
 
 ```properties
 # Hotkey que liga/desliga o modo turbo
@@ -97,5 +97,7 @@ O programa roda em console e termina com `Ctrl+C`. O estado do turbo é volátil
 ## Observações
 
 - A resolução de timer é ajustada automaticamente; não há chave de configuração para isso.
-- Alterar o arquivo exige reiniciar o programa.
-- O arquivo de configuração não é criado automaticamente na primeira execução; ele pode ser copiado deste documento.
+- `jitter.ms` tem padrão 1 ms e é preservado ao salvar pela GUI, mesmo sem campo na interface.
+- Alterar pela GUI pode aplicar em tempo real; alterar `max.concurrent.keys` reinicia o controller de repetição com segurança.
+- Alterar o arquivo manualmente pode exigir recarregar/reiniciar, conforme o modo de uso.
+- O arquivo de configuração pode ser criado/sobrescrito pela GUI ao salvar.
